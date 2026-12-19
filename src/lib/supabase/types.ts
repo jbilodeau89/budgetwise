@@ -14,153 +14,116 @@ export type Database = {
   }
   public: {
     Tables: {
-      bonus_split_rules: {
-        Row: {
-          created_at: string
-          debt_paydown_percent: number
-          house_savings_percent: number
-          retirement_percent: number
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          created_at?: string
-          debt_paydown_percent?: number
-          house_savings_percent?: number
-          retirement_percent?: number
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          debt_paydown_percent?: number
-          house_savings_percent?: number
-          retirement_percent?: number
-          updated_at?: string
-          user_id?: string
-        }
+      households: {
+        Row: { id: string; name: string; join_code: string; created_by: string | null; created_at: string; updated_at: string }
+        Insert: { id?: string; name?: string; join_code: string; created_by?: string | null; created_at?: string; updated_at?: string }
+        Update: { name?: string }
         Relationships: []
       }
-      budget_entries: {
-        Row: {
-          actual: number | null
-          category_id: string
-          created_at: string
-          id: string
-          month_index: number
-          planned: number | null
-          updated_at: string
-          user_id: string
-          year: number
-        }
-        Insert: {
-          actual?: number | null
-          category_id: string
-          created_at?: string
-          id?: string
-          month_index: number
-          planned?: number | null
-          updated_at?: string
-          user_id: string
-          year: number
-        }
-        Update: {
-          actual?: number | null
-          category_id?: string
-          created_at?: string
-          id?: string
-          month_index?: number
-          planned?: number | null
-          updated_at?: string
-          user_id?: string
-          year?: number
-        }
+      household_members: {
+        Row: { user_id: string; household_id: string; display_name: string | null; role: "owner" | "member"; joined_at: string }
+        Insert: { user_id: string; household_id: string; display_name?: string | null; role?: "owner" | "member"; joined_at?: string }
+        Update: { display_name?: string | null }
         Relationships: [
-          {
-            foreignKeyName: "budget_entries_category_id_fkey"
-            columns: ["category_id"]
-            isOneToOne: false
-            referencedRelation: "categories"
-            referencedColumns: ["id"]
-          },
+          { foreignKeyName: "household_members_household_id_fkey"; columns: ["household_id"]; isOneToOne: false; referencedRelation: "households"; referencedColumns: ["id"] },
         ]
       }
       categories: {
         Row: {
-          created_at: string
-          default_planned: number
           id: string
-          is_archived: boolean
-          is_placeholder: boolean
+          household_id: string
           name: string
-          note: string | null
-          sort_order: number
           tier: Database["public"]["Enums"]["category_tier"]
+          default_planned: number
+          seasonal_months: number[] | null
+          note: string | null
+          is_placeholder: boolean
+          is_archived: boolean
+          sort_order: number
+          created_at: string
           updated_at: string
-          user_id: string
         }
         Insert: {
-          created_at?: string
-          default_planned?: number
           id?: string
-          is_archived?: boolean
-          is_placeholder?: boolean
+          household_id: string
           name: string
-          note?: string | null
-          sort_order?: number
           tier: Database["public"]["Enums"]["category_tier"]
+          default_planned?: number
+          seasonal_months?: number[] | null
+          note?: string | null
+          is_placeholder?: boolean
+          is_archived?: boolean
+          sort_order?: number
+          created_at?: string
           updated_at?: string
-          user_id: string
         }
         Update: {
-          created_at?: string
-          default_planned?: number
-          id?: string
-          is_archived?: boolean
-          is_placeholder?: boolean
           name?: string
-          note?: string | null
-          sort_order?: number
           tier?: Database["public"]["Enums"]["category_tier"]
-          updated_at?: string
-          user_id?: string
+          default_planned?: number
+          seasonal_months?: number[] | null
+          note?: string | null
+          is_placeholder?: boolean
+          is_archived?: boolean
+          sort_order?: number
         }
+        Relationships: [
+          { foreignKeyName: "categories_household_id_fkey"; columns: ["household_id"]; isOneToOne: false; referencedRelation: "households"; referencedColumns: ["id"] },
+        ]
+      }
+      budget_years: {
+        Row: { household_id: string; year: number; opened_at: string }
+        Insert: { household_id: string; year: number; opened_at?: string }
+        Update: never
         Relationships: []
       }
-      subscriptions: {
+      monthly_plans: {
+        Row: { id: string; household_id: string; category_id: string; year: number; month: number; planned: number; updated_at: string }
+        Insert: { id?: string; household_id: string; category_id: string; year: number; month: number; planned?: number; updated_at?: string }
+        Update: { planned?: number }
+        Relationships: [
+          { foreignKeyName: "monthly_plans_category_id_fkey"; columns: ["category_id"]; isOneToOne: false; referencedRelation: "categories"; referencedColumns: ["id"] },
+        ]
+      }
+      transactions: {
         Row: {
+          id: string
+          household_id: string
+          category_id: string
+          amount: number
+          spent_on: string
+          note: string | null
+          source: string
+          added_by: string | null
           created_at: string
-          current_period_end: string | null
-          plan: Database["public"]["Enums"]["billing_plan"] | null
-          status: Database["public"]["Enums"]["subscription_status"]
-          stripe_customer_id: string | null
-          stripe_subscription_id: string | null
-          trial_ends_at: string | null
           updated_at: string
-          user_id: string
         }
         Insert: {
+          id?: string
+          household_id: string
+          category_id: string
+          amount: number
+          spent_on?: string
+          note?: string | null
+          source?: string
+          added_by?: string | null
           created_at?: string
-          current_period_end?: string | null
-          plan?: Database["public"]["Enums"]["billing_plan"] | null
-          status?: Database["public"]["Enums"]["subscription_status"]
-          stripe_customer_id?: string | null
-          stripe_subscription_id?: string | null
-          trial_ends_at?: string | null
           updated_at?: string
-          user_id: string
         }
         Update: {
-          created_at?: string
-          current_period_end?: string | null
-          plan?: Database["public"]["Enums"]["billing_plan"] | null
-          status?: Database["public"]["Enums"]["subscription_status"]
-          stripe_customer_id?: string | null
-          stripe_subscription_id?: string | null
-          trial_ends_at?: string | null
-          updated_at?: string
-          user_id?: string
+          category_id?: string
+          amount?: number
+          spent_on?: string
+          note?: string | null
         }
+        Relationships: [
+          { foreignKeyName: "transactions_category_id_fkey"; columns: ["category_id"]; isOneToOne: false; referencedRelation: "categories"; referencedColumns: ["id"] },
+        ]
+      }
+      bonus_split_rules: {
+        Row: { household_id: string; debt_paydown_percent: number; retirement_percent: number; house_savings_percent: number; updated_at: string }
+        Insert: { household_id: string; debt_paydown_percent?: number; retirement_percent?: number; house_savings_percent?: number; updated_at?: string }
+        Update: { debt_paydown_percent?: number; retirement_percent?: number; house_savings_percent?: number }
         Relationships: []
       }
     }
@@ -168,17 +131,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      ensure_year: { Args: { p_year: number }; Returns: undefined }
+      is_household_member: { Args: { hid: string }; Returns: boolean }
+      join_code_exists: { Args: { p_code: string }; Returns: boolean }
+      my_household_id: { Args: Record<PropertyKey, never>; Returns: string }
+      regenerate_join_code: { Args: Record<PropertyKey, never>; Returns: string }
     }
     Enums: {
-      billing_plan: "monthly" | "annual"
       category_tier: "income" | "need" | "want"
-      subscription_status:
-        | "incomplete"
-        | "trialing"
-        | "active"
-        | "past_due"
-        | "canceled"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -306,15 +266,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      billing_plan: ["monthly", "annual"],
       category_tier: ["income", "need", "want"],
-      subscription_status: [
-        "incomplete",
-        "trialing",
-        "active",
-        "past_due",
-        "canceled",
-      ],
     },
   },
 } as const

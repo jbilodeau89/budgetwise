@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation'
 import { getCurrentUser } from '@/lib/supabase/current-user'
-import { getSubscriptionStatus, hasAppAccess } from '@/lib/supabase/subscription'
+import { getHousehold } from '@/lib/household'
 
 export default async function AppLayout({
   children,
@@ -12,9 +12,9 @@ export default async function AppLayout({
     redirect('/login')
   }
 
-  const status = await getSubscriptionStatus(user.id)
-  if (!hasAppAccess(status)) {
-    redirect('/select-plan')
+  const household = await getHousehold()
+  if (!household) {
+    redirect('/error?reason=no-household')
   }
 
   return <>{children}</>
