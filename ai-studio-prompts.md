@@ -134,3 +134,49 @@ Do not change the Transactions list, categories, or data structure.
 - Open 2027 and review each category's planned amount in the Category Manager.
 - Update the placeholder categories (Daycare, Baby Day-to-Day) once you know the real amounts.
 - Decide whether anything from 2026 should end, such as a loan that's paid off, or be added.
+
+---
+
+## Prompt 6: Copy the budget to a Google Sheet
+
+```
+Add a "Sync to Google Sheets" feature so the budget can be read in other tools. The app stays the place where everything is edited; the sheet is a read-only copy that gets fully rewritten on each sync.
+
+Where: a new "Google Sheets" section in the Settings screen, shown only to the app owner (the existing APP_OWNER_EMAIL check).
+
+Connecting:
+- Add a "Connect Google Sheets" button. Use the existing googleProvider from firebase.ts with the extra scope https://www.googleapis.com/auth/drive.file (only files this app creates, nothing else in Drive). If the owner is signed in with email and password, use linkWithPopup to link their Google account; if Google is already linked, use reauthenticateWithPopup. Do not change who is signed in.
+- Keep the Google access token in memory only. Never save it to Firestore or localStorage.
+- When the token has expired (about an hour), the next sync asks for the popup again.
+
+The spreadsheet:
+- On the first sync, create a spreadsheet named "Household Budget (synced from app)" with the Google Sheets API and save its spreadsheet ID on the household in Firestore, so every later sync writes to the same file. If that file can't be found, create a new one and replace the saved ID.
+- Tabs, each cleared and rewritten on every sync:
+  1. "Read me": the last sync date and time, who synced, and the line "This sheet is copied from the budget app. Edits here are overwritten on the next sync."
+  2. One tab per budget year that has saved data, named like "2026 Budget" and "2027 Budget": one row per category with Tier, Category, then Planned and Actual for each month Jan through Dec, then Total Planned, Total Actual and Notes. Add total rows for Income, Needs, Wants, All Expenses and Net (income minus expenses). Use the same numbers the app shows.
+  3. "Purchases": every transaction from all years, newest first, with Date, Year, Month, Category, Tier, Amount, Note and Added By.
+  4. "Categories": Name, Tier, Default Planned, Active Months, Placeholder (yes/no) and Note.
+- Write plain values (numbers as numbers, dates as dates), freeze the header row on each tab, and bold the header and total rows. Keep the formatting simple.
+
+In Settings, show: a "Sync now" button, the time of the last sync, a link that opens the spreadsheet, and clear messages for success or failure (for example "Synced 2026 and 2027 to Google Sheets ✓").
+
+Do not change any budget data, calculations, or other screens.
+```
+
+**Check after:** in Settings, tap Connect, then Sync now. Open the sheet and compare a few numbers (one month's groceries, one month's total) with the app. If the sync fails with a message about the Sheets API, the Google Sheets API needs to be turned on in the Google Cloud project behind the app; ask AI Studio where to do that, or tell Claude the exact message.
+
+---
+
+## Prompt 7 (optional, after 6 works): Keep the sheet up to date on its own
+
+```
+Make the Google Sheets copy update on its own when it can.
+
+- While the app owner has a valid Google access token from the Google Sheets connection in this session, re-sync automatically about 30 seconds after the last change to budget numbers, purchases or categories. Combine several quick changes into one sync.
+- When there is no valid token, don't show a popup on its own. Instead, show a small note in Settings and a subtle dot on the settings gear: "Google Sheet last updated [time]. Tap to sync."
+- Never sync more than once a minute.
+
+Do not change how the sheet is laid out or anything else from the previous Google Sheets change.
+```
+
+**Check after:** add a test purchase, wait a minute, refresh the sheet and look for it in Purchases. Then delete the purchase.
